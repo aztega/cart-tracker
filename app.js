@@ -1,7 +1,7 @@
 //create carts as objects (one per cart) to store information about carts and their status (database)
 const defaultCarts = [
   { id: 1, 
-    status: "use", 
+    status: "In use", 
     owner: "Kevlvine", 
     location: "Floor 9" },
   {
@@ -21,7 +21,7 @@ const defaultCarts = [
     location: "Floor 16" },
 
      { id: 5, 
-    status: "use", 
+    status: "In use", 
     owner: "Ella", 
     location: "Floor 16" },
 
@@ -65,7 +65,7 @@ function render(){
     const text = searchInput.value.toLowerCase().trim();
 
     const shown = carts.filter(function(cart){
-        const matchesStatus = currentFilter === "all"|| cartstatus === currentFilter;
+        const matchesStatus = currentFilter === "all"|| cart.status === currentFilter;
         const matchesLocation = !currentLocation || cart.location === currentLocation;
         const matchesText = !text ||
         (cart.id + " " + cart.owner + " " + cart.location).toLowerCase().includes(text);
