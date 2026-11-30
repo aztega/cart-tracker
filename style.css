@@ -12,7 +12,7 @@ h1 {
 
 #grid {
     display: grid;
-    grid-template-columns: repeat(3,1fr);
+    grid-template-columns: repeat(2,1fr);
     gap: 10px;
 }
 
@@ -62,34 +62,50 @@ dialog {
     border-radius: 18px;
     padding: 18px;
     width: min(92vw, 400px);
+    background: rgba(5, 0, 0, 0.9);
+    color: white;
 }
 
 dialog::backdrop {background: rgb(0,0,0,0.5);};
 
 dialog label {
 display: block;
-margin-top: 12px;
-color: #6b7788
+color: #6b7788;
+
 }
+
 
 dialog input, dialog select {
     display: block;
     width: 100%;
     padding: 10px;
     font-size: 1rem;
-    margin-top: 4px;
+    margin-top: 10px;
+    margin-bottom: 10px;
     box-sizing: border-box;
+    border-radius: 20px;
+    border: none;
+    background: #6b7788;
 }
 
+.input-text {
+    margin-left: 10px;
+}
 dialog button {
     margin-top: 16px;
     margin-right: 8px;
     padding: 10px 16px;
     font-size: 1rem;
+    border-radius: 20px;
+    border: none;
+    background: #323a46;
+    color: white;
+    cursor: pointer;
 }
 
 #deleteBtn {
-    color: #c0392b;
+    background: #c0392b;
+    color: white;
 }
 
 #summary {
