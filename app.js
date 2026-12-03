@@ -56,6 +56,13 @@ const translations = {
     status: "Status",
     assignedTo: "Assigned to",
     location: "Location",
+    floorNumberLabel: "Floor number",
+    floorNumberPlaceholder: "Select a floor",
+    cartNumberLabel: "Cart number",
+    cartNumberPlaceholder: "Automatic (next available)",
+    invalidCartNumber: "Choose a cart number from 1 to 50.",
+    duplicateCartNumber: "That cart number is already in use.",
+    cartNumberLimitReached: "No cart numbers are available from 1 to 50.",
     save: "Save",
     cancel: "Cancel",
     delete: "Delete",
@@ -69,12 +76,10 @@ const translations = {
     totalIdle: "Idle",
     totalSpare: "Spare",
     connecting: "Connecting to shared cart data...",
-    connected: "Connected. Changes sync for everyone.",
     setupRequired: "Firebase setup is needed. See README.MD.",
     cloudError: "Could not connect to shared cart data. Check Firebase setup and Firestore rules.",
     saveError: "Could not save changes. Check your connection and try again.",
     deleteError: "Could not delete the cart. Check your connection and try again.",
-    idError: "Could not create a cart. Check your connection and try again.",
     localDataWarning: "Could not read this browser's saved carts; starter carts will be used if the cloud is empty.",
     languageLabel: "한국어",
     languageName: "Switch to Korean"
@@ -91,6 +96,13 @@ const translations = {
     status: "상태",
     assignedTo: "담당자",
     location: "위치",
+    floorNumberLabel: "층",
+    floorNumberPlaceholder: "층 선택",
+    cartNumberLabel: "카트 번호",
+    cartNumberPlaceholder: "자동 지정 (사용 가능한 다음 번호)",
+    invalidCartNumber: "카트 번호는 1부터 50까지 선택하세요.",
+    duplicateCartNumber: "이미 사용 중인 카트 번호입니다.",
+    cartNumberLimitReached: "1부터 50까지 사용할 수 있는 카트 번호가 없습니다.",
     save: "저장",
     cancel: "취소",
     delete: "삭제",
@@ -104,12 +116,10 @@ const translations = {
     totalIdle: "미사용",
     totalSpare: "예비",
     connecting: "공유 카트 데이터에 연결 중...",
-    connected: "연결되었습니다. 변경 사항이 모두에게 동기화됩니다.",
     setupRequired: "Firebase 설정이 필요합니다. README.MD를 확인하세요.",
     cloudError: "공유 데이터에 연결할 수 없습니다. Firebase 설정과 Firestore 규칙을 확인하세요.",
     saveError: "변경 사항을 저장할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
     deleteError: "카트를 삭제할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
-    idError: "카트를 만들 수 없습니다. 연결을 확인하고 다시 시도하세요.",
     localDataWarning: "이 브라우저의 저장된 카트를 읽지 못했습니다. 클라우드가 비어 있으면 기본 카트를 사용합니다.",
     languageLabel: "English",
     languageName: "영어로 전환"
@@ -120,10 +130,33 @@ function t(key){
     return translations[currentLanguage][key];
 }
 
+function floorOptionLabel(floor){
+    return currentLanguage === "ko" ? `${floor}층` : `Floor ${floor}`;
+}
+
+function populateEditorOptions(){
+    const cartNumberInput = document.getElementById("cartNumberInput");
+    for(let number = 1; number <= 50; number++){
+        const option = document.createElement("option");
+        option.value = String(number);
+        option.textContent = String(number);
+        cartNumberInput.append(option);
+    }
+
+    const floorInput = document.getElementById("locationInput");
+    for(let floor = 8; floor <= 28; floor++){
+        const option = document.createElement("option");
+        option.value = `Floor ${floor}`;
+        option.dataset.floor = String(floor);
+        option.textContent = floorOptionLabel(floor);
+        floorInput.append(option);
+    }
+}
+
 function setConnectionStatus(key, isError = false){
     connectionMessageKey = key;
     const status = document.getElementById("connectionStatus");
-    status.textContent = t(key);
+    status.textContent = key === "connected" ? "" : t(key);
     status.classList.toggle("error", isError);
 }
 
@@ -136,6 +169,9 @@ function applyTranslations(){
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach(function(element){
         element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll("[data-floor]").forEach(function(option){
+        option.textContent = floorOptionLabel(Number(option.dataset.floor));
     });
     const languageBtn = document.getElementById("languageBtn");
     languageBtn.textContent = t("languageLabel");
@@ -156,6 +192,7 @@ const locationSelect = document.getElementById('locationSelect');
 
 let currentFilter = 'all';
 let editingCart = null;
+let editingNewCart = false;
 
 //get the element(whole) by its id and store it in a variable grid
 const grid = document.getElementById('grid');
@@ -246,18 +283,23 @@ function renderSummary(){
     });
 }
 
-function openEditor(cart){
+function openEditor(cart, isNew = false){
     editingCart = cart;
-    document.getElementById('editorTitle').textContent = `${t("cartNumber")} ${cart.id}`;
+    editingNewCart = isNew;
+    document.getElementById('editorTitle').textContent = isNew
+        ? t("addCart")
+        : `${t("cartNumber")} ${cart.id}`;
+    document.getElementById('cartNumberInput').value = isNew ? "auto" : cart.id;
     document.getElementById('statusInput').value = cart.status;
     document.getElementById('ownerInput').value = cart.owner;
     document.getElementById('locationInput').value = cart.location;
+    document.getElementById('deleteBtn').hidden = isNew;
     editor.showModal();
 }
 
 filters.addEventListener("click", function (event){
     const button = event.target.closest('button');
-    if(!button) return;
+    if(!button || !button.dataset.filter) return;
     currentFilter = button.dataset.filter;
     render();
 });
@@ -271,39 +313,70 @@ grid.addEventListener('click', function (event){
 
 document.getElementById('addBtn').addEventListener('click', function (){
     if(!cloudReady) return;
-    allocateCartId().then(function(id){
-        openEditor({id, status: "spare", owner: "", location: ""});
-    }).catch(function(error){
-        console.error("Could not allocate a cart ID.", error);
-        setConnectionStatus("idError", true);
-    });
+    currentFilter = "all";
+    currentLocation = "";
+    searchInput.value = "";
+    render();
+    openEditor({status: "spare", owner: "", location: ""}, true);
 });
 
 document.getElementById('saveBtn').addEventListener('click', async function (){
     if(!cloudReady || !editingCart) return;
-    const updatedCart = normalizeCart({
-        id: editingCart.id,
+    const rawCartId = document.getElementById('cartNumberInput').value.trim();
+    const isAutomatic = rawCartId === "auto";
+    const requestedId = isAutomatic && editingNewCart ? null : Number(rawCartId);
+    if((!isAutomatic && rawCartId !== "" && !/^\d+$/.test(rawCartId)) || (requestedId !== null && (
+        !Number.isSafeInteger(requestedId) ||
+        requestedId < 1 ||
+        requestedId > 50 ||
+        requestedId >= Number.MAX_SAFE_INTEGER
+    ))){
+        setConnectionStatus("invalidCartNumber", true);
+        return;
+    }
+    if(requestedId === null && !editingNewCart){
+        setConnectionStatus("invalidCartNumber", true);
+        return;
+    }
+    const cartFields = {
         status: document.getElementById('statusInput').value,
         owner: document.getElementById('ownerInput').value,
         location: document.getElementById('locationInput').value
-    });
+    };
     try {
-        await cloudDb.collection("carts").doc(String(updatedCart.id)).set(updatedCart);
+        const updatedCart = await saveCart(
+            cartFields,
+            requestedId,
+            editingNewCart ? null : editingCart.id
+        );
+        editingCart = updatedCart;
+        editingNewCart = false;
         editor.close();
         setConnectionStatus(localDataWarning ? "localDataWarning" : "connected", localDataWarning);
     } catch(error) {
         console.error("Could not save cart.", error);
-        setConnectionStatus("saveError", true);
+        setConnectionStatus(
+            error.code === "duplicate-cart-number"
+                ? "duplicateCartNumber"
+                : error.code === "cart-number-limit"
+                    ? "cartNumberLimitReached"
+                    : "saveError",
+            true
+        );
     }
 });
 
 document.getElementById('cancelBtn').addEventListener('click', function(){
     editor.close();
+    editingCart = null;
+    editingNewCart = false;
 });
 
 document.getElementById('deleteBtn').addEventListener('click', async function (){
     if(!carts.includes(editingCart)){
         editor.close();
+        editingCart = null;
+        editingNewCart = false;
         return;
     }
     if(confirm(`${t("deleteConfirm")} ${editingCart.id}?`)){
@@ -357,17 +430,59 @@ async function initializeCloudData(){
     });
 }
 
-async function allocateCartId(){
+async function saveCart(cartFields, requestedId, previousId){
     const reference = metadataRef();
     return cloudDb.runTransaction(async function(transaction){
         const metadata = await transaction.get(reference);
         if(!metadata.exists) throw new Error("Cart tracker metadata has not been initialized.");
-        const nextCartId = Number(metadata.data().nextCartId);
-        if(!Number.isInteger(nextCartId) || nextCartId < 1){
+        let nextCartId = Number(metadata.data().nextCartId);
+        if(!Number.isSafeInteger(nextCartId) || nextCartId < 1){
             throw new Error("The next cart ID in Firestore is invalid.");
         }
-        transaction.update(reference, {nextCartId: nextCartId + 1});
-        return nextCartId;
+
+        let previousReference = null;
+        if(previousId !== null){
+            previousReference = cloudDb.collection("carts").doc(String(previousId));
+            const previousCart = await transaction.get(previousReference);
+            if(!previousCart.exists) throw new Error("The cart being edited no longer exists.");
+        }
+
+        let cartId = requestedId;
+        if(cartId === null){
+            while(true){
+                if(nextCartId > 50){
+                    const error = new Error("No cart numbers are available from 1 to 50.");
+                    error.code = "cart-number-limit";
+                    throw error;
+                }
+                const candidate = cloudDb.collection("carts").doc(String(nextCartId));
+                const candidateSnapshot = await transaction.get(candidate);
+                if(!candidateSnapshot.exists) {
+                    cartId = nextCartId;
+                    break;
+                }
+                nextCartId += 1;
+            }
+        }
+
+        const cartReference = cloudDb.collection("carts").doc(String(cartId));
+        if(cartId !== previousId){
+            const existingCart = await transaction.get(cartReference);
+            if(existingCart.exists){
+                const error = new Error("The requested cart number is already in use.");
+                error.code = "duplicate-cart-number";
+                throw error;
+            }
+        }
+
+        const cart = normalizeCart({...cartFields, id: cartId});
+        transaction.set(cartReference, cart);
+        if(previousId !== null && previousId !== cartId){
+            transaction.delete(previousReference);
+        }
+        nextCartId = Math.max(nextCartId, cartId + 1);
+        transaction.update(reference, {nextCartId});
+        return cart;
     });
 }
 
@@ -432,6 +547,7 @@ document.getElementById('languageBtn').addEventListener('click', function (){
     render();
 });
 
+populateEditorOptions();
 applyTranslations();
 render();
 startCloudSync();

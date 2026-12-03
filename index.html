@@ -28,6 +28,11 @@
 
     <dialog id="editor">
         <h2 id="editorTitle"></h2>
+        <label><span data-i18n="cartNumberLabel">Cart number</span>
+            <select id="cartNumberInput">
+                <option value="auto" selected data-i18n="cartNumberPlaceholder">Automatic (next available)</option>
+            </select>
+        </label>
         <label class="input-text"><span data-i18n="status">Status</span>
             <select id="statusInput">
                 <option value="in_use" data-i18n="inUse">In use</option>
@@ -36,11 +41,14 @@
             </select>
         </label>
         <label><span data-i18n="assignedTo">Assigned to</span><input id="ownerInput"></label>
-        <label><span data-i18n="location">Location</span><input id="locationInput"></label>
+        <label><span data-i18n="floorNumberLabel">Floor number</span>
+            <select id="locationInput">
+                <option value="" data-i18n="floorNumberPlaceholder">Select a floor</option>
+            </select>
+        </label>
         <button id="saveBtn" data-i18n="save">Save</button>
         <button id="cancelBtn" data-i18n="cancel">Cancel</button>
         <button id="deleteBtn" data-i18n="delete">Delete</button>
-        </label>
     </dialog>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
