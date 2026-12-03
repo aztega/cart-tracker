@@ -59,7 +59,6 @@ const editor = document.getElementById('editor');
 
 //loops through the list and builds one HTML block per cart
 function render(){
-    renderSummary();
     renderLocations();
 
     const text = searchInput.value.toLowerCase().trim();
@@ -77,9 +76,9 @@ function render(){
     for (const cart of shown){
         grid.innerHTML += `
         <div class="tile ${cart.status}" data-id="${cart.id}">
-        <b>Cart Number: ${cart.id}</b>
+        <b>Cart #: ${cart.id} ${cart.owner.toUpperCase()}</b>
         <p>Status: ${cart.status}</p>
-        <p>${cart.owner} Floor Number: ${cart.location}</p>
+        <p>Floor #: ${cart.location}</p>
         </div>`;
     }
 }
@@ -110,6 +109,7 @@ grid.addEventListener('click', function (event){
 document.getElementById('addBtn').addEventListener('click', function (){
     const nextId = carts.length ? Math.max(...carts.map(c => c.id)) + 1 : 1;
     openEditor({id: nextId, status: "Spare", owner: '', location: ''});
+    
 });
 
 document.getElementById('saveBtn').addEventListener('click', function (){
@@ -139,17 +139,6 @@ if(confirm(`Delete cart # ${editingCart.id}?`)){
 };
 })
 
-function renderSummary(){
-    const inUse = carts.filter(c => c.status === 'use').length;
-    const onVacation = carts.filter(c => c.status === 'vacant').length;
-    const spare = carts.filter(c => c.status === 'spare').length;
-    const ready = onVacation + spare;
-
-    document.getElementById('summary').innerHTML = `<div class="stat big"><b>${ready}</b><span>Total Carts Available</span></div>
-    <div class="stat"><b class="summaryNum">${inUse}</b><span>in use</span></div>
-    <div class="stat"><b class="summaryNum">${onVacation}</b><span>Iddle</span></div>
-    <div class="stat"><b class="summaryNum">${spare}</b><span>spare</span></div>`
-};
 
 function renderLocations(){
     const locations = [...new Set(carts.map(c => c.location).filter(Boolean))].sort();
