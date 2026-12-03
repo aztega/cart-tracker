@@ -209,6 +209,11 @@ function render(){
     renderLocations();
     grid.replaceChildren();
     summary.replaceChildren();
+    filters.querySelectorAll("button[data-filter]").forEach(function(button){
+        const isActive = button.dataset.filter === currentFilter;
+        button.classList.toggle("active-filter", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
     if(!cloudReady) return;
 
     const text = searchInput.value.toLowerCase().trim();
@@ -236,9 +241,18 @@ function render(){
         tile.className = `tile ${cart.status}`;
         tile.dataset.id = cart.id;
 
-        const title = document.createElement("b");
+        const title = document.createElement("div");
         title.className = "cart-number";
-        title.textContent = `${t("cartNumber")} ${cart.id} ${cart.owner.toUpperCase()}`;
+        const number = document.createElement("span");
+        number.className = "cart-id";
+        number.textContent = `${t("cartNumber")} ${cart.id}`;
+        title.append(number);
+        if(cart.owner){
+            const owner = document.createElement("span");
+            owner.className = "cart-owner";
+            owner.textContent = cart.owner.toUpperCase();
+            title.append(owner);
+        }
 
         const status = document.createElement("p");
         status.className = `cart-status ${cart.status}`;

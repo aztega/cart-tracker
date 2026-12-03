@@ -1,9 +1,25 @@
+:root {
+  --app-background: #1b262c;
+  --card-background: #2c434e;
+  --card-border: #3a5563;
+  --inner-track: #20323b;
+  --control-background: #2a3b47;
+  --control-border: #425866;
+  --primary-text: #f1f5f9;
+  --secondary-text: #94a3b8;
+  --cart-number-background: #162127;
+  --active-accent: #38bdf8;
+  --in-use-fill: #40754d;
+  --idle-fill: #d99b38;
+  --spare-fill: #3a5d6e;
+}
+
 body {
   font-family: Arial, Helvetica, sans-serif;
-  background: rgb(15, 20, 28);
+  background: var(--app-background);
   margin: 0;
   padding: 16px;
-  color: white;
+  color: var(--primary-text);
 }
 
 h1 {
@@ -12,9 +28,9 @@ h1 {
 
 #languageBtn {
   float: right;
-  border: 1px solid #d5dbe5;
-  background: #263142;
-  color: white;
+  border: 1px solid var(--control-border);
+  background: var(--control-background);
+  color: var(--primary-text);
   border-radius: 999px;
   padding: 8px 14px;
   cursor: pointer;
@@ -27,42 +43,64 @@ h1 {
 }
 
 .tile {
-  background: #263142;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
   border-radius: 16px;
-  padding: 14px;
-  border-right: 10px solid gray;
+  padding: 10px;
   cursor: pointer;
 }
 
+.tile.vacant {
+   border-right: solid 5px var(--idle-fill);
+}
+
+.tile.in_use {
+   border-right: solid 5px var(--in-use-fill); 
+}
+
+.tile.spare {
+   border-right: solid 5px var(--spare-fill); 
+}
+
 .cart-number {
-  display: block;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
+.cart-id {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid var(--card-border);
+  border-radius: 9px;
+  background: var(--cart-number-background);
+  color: var(--primary-text);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.cart-owner {
+  margin-left: auto;
+  color: var(--primary-text);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
 .tile p {
-  margin: 4px 0;
+  margin: 0;
   cursor: pointer;
 }
 
 .tile:hover {
-  background: #444d59;
-}
-
-.use,
-.in_use {
-  border-right-color: #0f6556;
-  background: #0f9d84;
-}
-
-
-.vacant {
-  border-right-color: #945b07;
-  background: #e08a0b;
-}
-
-.spare {
-  border-right-color: #5b6cf0;
+  background: #344f5b;
 }
 
 .cart-status {
@@ -71,36 +109,39 @@ h1 {
   max-width: 100%;
   padding: 5px 8px;
   border-radius: 8px;
-  background: rgba(15, 20, 28, 0.65);
-  color: #dbe4ff;
+  background: var(--inner-track);
+  color: var(--primary-text);
   font-weight: 700;
 }
 
 .cart-status.in_use,
 .cart-status.use {
-  color: #a7ffdf;
-  border-left: 4px solid #4fffd1;
+  background: var(--in-use-fill);
+  color: #fff;
 }
 
 .cart-status.vacant {
-  color: #ffd166;
-  border-left: 4px solid #ffd166;
+  background: var(--idle-fill);
+  color: #fff;
 }
 
 .cart-status.spare {
-  color: #bbc3ff;
-  border-left: 4px solid #aab2ff;
+  background: var(--spare-fill);
+  color: #e2e8f0;
 }
 
 .floor-text {
-  color: #ffe08a;
+  color: var(--secondary-text);
   font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
+  background: var(--inner-track);
+  border-radius: 10px;
+  padding: 5px;
 }
 
 .floor-text strong {
-  color: #fff1bd;
-  background: rgba(255, 224, 138, 0.12);
+  color: var(--secondary-text);
   border-radius: 6px;
   padding: 2px 6px;
 }
@@ -114,23 +155,27 @@ h1 {
 
 #filters button,
 #addBtn {
-  border: 1px solid #d5dbe5;
-  background: #263142;
+  border: 1px solid var(--control-border);
+  background: var(--control-background);
   border-radius: 999px;
   padding: 8px 14px;
   font-size: 1rem;
   cursor: pointer;
   margin-bottom: 10px;
-  color: white;
+  color: var(--primary-text);
+}
+
+#filters button.active-filter {
+  border-color: var(--active-accent);
 }
 
 dialog {
-  border: 0px;
+  border: 1px solid var(--card-border);
   border-radius: 18px;
   padding: 18px;
   width: min(92vw, 400px);
-  background: rgba(2, 2, 2, 0.9);
-  color: white;
+  background: var(--card-background);
+  color: var(--primary-text);
 }
 
 dialog::backdrop {
@@ -139,7 +184,7 @@ dialog::backdrop {
 
 dialog label {
   display: block;
-  color: #6b7788;
+  color: var(--secondary-text);
 }
 
 dialog input,
@@ -152,8 +197,20 @@ dialog select {
   margin-bottom: 10px;
   box-sizing: border-box;
   border-radius: 20px;
-  border: none;
-  background: #6b7788;
+  border: 1px solid var(--card-border);
+  background: var(--inner-track);
+  color: var(--primary-text);
+}
+
+dialog input::placeholder,
+#controls input::placeholder {
+  color: var(--secondary-text);
+  opacity: 1;
+}
+
+#cartNumberInput option[value="auto"],
+#locationInput option[value=""] {
+  color: var(--secondary-text);
 }
 
 .input-text {
@@ -165,15 +222,15 @@ dialog button {
   padding: 10px 16px;
   font-size: 1rem;
   border-radius: 20px;
-  border: none;
-  background: #323a46;
-  color: white;
+  border: 1px solid var(--control-border);
+  background: var(--control-background);
+  color: var(--primary-text);
   cursor: pointer;
 }
 
 #deleteBtn {
-  background: #c0392b;
-  color: white;
+  background: #8f3d45;
+  color: var(--primary-text);
 }
 
 #summary {
@@ -188,7 +245,8 @@ dialog button {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  background: #263142;
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
   border-radius: 14px;
   padding: 12px;
 }
@@ -196,28 +254,28 @@ dialog button {
 .stat b.summaryNum {
   font-size: 1.8rem;
   line-height: 1.1;
-  color: white;
+  color: var(--primary-text);
 }
 
 .stat span {
-  color: #d5dbe5;
+  color: var(--secondary-text);
   font-size: 0.9rem;
 }
 
 .stat.total {
-  border-top: 3px solid #d5dbe5;
+  border-top: 3px solid var(--card-border);
 }
 
 .stat.in-use {
-  border-top: 3px solid #4fffd1;
+  border-top: 3px solid var(--in-use-fill);
 }
 
 .stat.idle {
-  border-top: 3px solid #ffd166;
+  border-top: 3px solid var(--idle-fill);
 }
 
 .stat.spare {
-  border-top: 3px solid #aab2ff;
+  border-top: 3px solid var(--spare-fill);
 }
 
 #controls {
@@ -229,23 +287,22 @@ dialog button {
 #controls input {
   flex: 1;
   min-width: 0;
-  background: #16202e;
-  color: white;
+  background: var(--control-background);
+  color: var(--primary-text);
 }
 
 #controls input,
 #controls select {
   padding: 10px 15px;
   font-size: 1rem;
-  border: 1px solid #d5dbe5;
+  border: 1px solid var(--control-border);
   border-radius: 12px;
 }
 
 #controls select {
   max-width: 40%;
-  background: #16202e;
-  color: white;
-  border: none;
+  background: var(--control-background);
+  color: var(--primary-text);
 }
 
 @media (max-width: 600px) {
@@ -314,15 +371,16 @@ dialog button {
 .empty {
   grid-column: 1 / -1;
   text-align: center;
-  color: #6b7788;
-  background: #16202e;
+  color: var(--secondary-text);
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
 }
 
 #connectionStatus {
   margin: 0 0 12px;
-  color: #a7ffdf;
+  color: var(--in-use-fill);
 }
 
 #connectionStatus.error {
-  color: #ffd166;
+  color: var(--idle-fill);
 }
