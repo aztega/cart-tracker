@@ -178,50 +178,46 @@ dialog button {
 
 #summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
 
 .stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   background: #263142;
   border-radius: 14px;
   padding: 12px;
 }
 
 .stat b.summaryNum {
-  margin-right: 10px;
-  font-size: 1rem;
-  background: #0f141c;
-  padding: 5px;
-  width: 10px;
-  border-radius: 50%;
+  font-size: 1.8rem;
+  line-height: 1.1;
+  color: white;
 }
 
 .stat span {
-  color: white;
-  font-size: 0.85rem;
+  color: #d5dbe5;
+  font-size: 0.9rem;
 }
 
-.stat.big {
-  grid-column: 1/ -1;
-  background: #16202e;
-  color: white;
-  border: rgb(155, 154, 154) solid 1px;
-  margin-bottom: 10px;
+.stat.total {
+  border-top: 3px solid #d5dbe5;
 }
 
-.stat.big b {
-  font-size: 2.6rem;
-  border-radius: 50%;
-  padding: 5px;
-  background: #0f141c;
-  margin-right: 10px;
+.stat.in-use {
+  border-top: 3px solid #4fffd1;
 }
 
-.stat.big span {
-  color: white;
-  font-size: 1rem;
+.stat.idle {
+  border-top: 3px solid #ffd166;
+}
+
+.stat.spare {
+  border-top: 3px solid #aab2ff;
 }
 
 #controls {
@@ -293,7 +289,7 @@ dialog button {
   }
 
   #summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stat {

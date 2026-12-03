@@ -63,6 +63,11 @@ const translations = {
     floorNumber: "Floor #",
     noCarts: "No carts match.",
     deleteConfirm: "Delete cart #",
+    summaryLabel: "Cart totals",
+    totalCarts: "Total carts",
+    totalInUse: "In use",
+    totalIdle: "Idle",
+    totalSpare: "Spare",
     connecting: "Connecting to shared cart data...",
     connected: "Connected. Changes sync for everyone.",
     setupRequired: "Firebase setup is needed. See README.MD.",
@@ -93,6 +98,11 @@ const translations = {
     floorNumber: "층:",
     noCarts: "일치하는 카트가 없습니다.",
     deleteConfirm: "카트 번호를 삭제하시겠습니까:",
+    summaryLabel: "카트 현황",
+    totalCarts: "전체 카트",
+    totalInUse: "사용 중",
+    totalIdle: "미사용",
+    totalSpare: "예비",
     connecting: "공유 카트 데이터에 연결 중...",
     connected: "연결되었습니다. 변경 사항이 모두에게 동기화됩니다.",
     setupRequired: "Firebase 설정이 필요합니다. README.MD를 확인하세요.",
@@ -130,6 +140,7 @@ function applyTranslations(){
     const languageBtn = document.getElementById("languageBtn");
     languageBtn.textContent = t("languageLabel");
     languageBtn.setAttribute("aria-label", t("languageName"));
+    document.getElementById("summary").setAttribute("aria-label", t("summaryLabel"));
     setConnectionStatus(connectionMessageKey, connectionMessageKey !== "connected");
 }
 
@@ -148,6 +159,7 @@ let editingCart = null;
 
 //get the element(whole) by its id and store it in a variable grid
 const grid = document.getElementById('grid');
+const summary = document.getElementById('summary');
 const filters = document.getElementById('filters');
 const editor = document.getElementById('editor');
 const addButton = document.getElementById('addBtn');
@@ -158,6 +170,9 @@ addButton.disabled = true;
 //loops through the list and builds one HTML block per cart
 function render(){
     renderLocations();
+    grid.replaceChildren();
+    summary.replaceChildren();
+    if(!cloudReady) return;
 
     const text = searchInput.value.toLowerCase().trim();
 
@@ -170,8 +185,7 @@ function render(){
         // return currentFilter === 'all' || cart.status === currentFilter;
     });
 
-    grid.replaceChildren();
-    if(!cloudReady) return;
+    renderSummary();
     if(!shown.length){
         const empty = document.createElement("p");
         empty.className = "empty";
@@ -205,6 +219,30 @@ function render(){
 
         tile.append(title, status, floor);
         grid.append(tile);
+    });
+}
+
+function renderSummary(){
+    const counts = [
+        {key: "totalCarts", className: "total", count: carts.length},
+        {key: "totalInUse", className: "in-use", count: carts.filter(cart => cart.status === "in_use").length},
+        {key: "totalIdle", className: "idle", count: carts.filter(cart => cart.status === "vacant").length},
+        {key: "totalSpare", className: "spare", count: carts.filter(cart => cart.status === "spare").length}
+    ];
+
+    counts.forEach(function(item){
+        const card = document.createElement("div");
+        card.className = `stat ${item.className}`;
+
+        const number = document.createElement("b");
+        number.className = "summaryNum";
+        number.textContent = item.count;
+
+        const label = document.createElement("span");
+        label.textContent = t(item.key);
+
+        card.append(number, label);
+        summary.append(card);
     });
 }
 
