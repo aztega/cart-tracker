@@ -1,51 +1,44 @@
-//create carts as objects (one per cart) to store information about carts and their status (database)
 const defaultCarts = [
-  { id: 1,
-    status: "In use",
-    owner: "Kevlvine", 
-    location: "Floor 9" },
-  {
-    id: 2,
-    status: "spare",
-    owner: "Joseph",
-    location: "Floor 17",
-  },
-  { id: 3, 
-    status: "vacant", 
-    owner: "Junior", 
-    location: "Floor 16" },
-
-    { id: 4, 
-    status: "vacant", 
-    owner: "", 
-    location: "Floor 16" },
-
-     { id: 5,
-       status: "In use",
-    owner: "Ella", 
-    location: "Floor 16" },
-
-     { id: 6, 
-    status: "vacant", 
-    owner: "", 
-    location: "Floor 16" },
+  { id: 1, status: "in_use", owner: "Kevlvine", location: "Floor 9" },
+  { id: 2, status: "spare", owner: "Joseph", location: "Floor 17" },
+  { id: 3, status: "vacant", owner: "Junior", location: "Floor 16" },
+  { id: 4, status: "vacant", owner: "", location: "Floor 16" },
+  { id: 5, status: "in_use", owner: "Ella", location: "Floor 16" },
+  { id: 6, status: "vacant", owner: "", location: "Floor 16" }
 ];
 
-function loadCarts(){
-    const saved = localStorage.getItem('carts');
-    if(saved){
-        return JSON.parse(saved).map(function(cart){
-            if(cart.status === "In use") cart.status = "In use";
-            if(cart.status === "Spare") cart.status = "spare";
-            return cart;
-        });
-    } return defaultCarts;
+function normalizeCart(cart, documentId){
+    const rawStatus = String(cart.status || "").toLowerCase();
+    const status = rawStatus === "in use" ? "in_use" : rawStatus;
+    return {
+        id: Number(cart.id ?? documentId),
+        status: ["in_use", "vacant", "spare"].includes(status) ? status : "spare",
+        owner: String(cart.owner || ""),
+        location: String(cart.location || "")
+    };
 }
 
-function saveCarts(){
-    localStorage.setItem('carts', JSON.stringify(carts));
+function getInitialCarts(){
+    try {
+        const saved = localStorage.getItem("carts");
+        if(saved){
+            const parsed = JSON.parse(saved);
+            if(!Array.isArray(parsed)) throw new Error("Saved cart data is not an array.");
+            return parsed.map(cart => normalizeCart(cart));
+        }
+    } catch(error) {
+        console.error("Could not read locally saved carts; using the starter carts.", error);
+        localDataWarning = true;
+        setConnectionStatus("localDataWarning", true);
+    }
+    return defaultCarts.map(cart => ({...cart}));
 }
-const carts = loadCarts();
+
+let carts = [];
+let cloudDb;
+let cloudReady = false;
+let connectionMessageKey = "connecting";
+let localDataWarning = false;
 
 let currentLocation = "";
 let currentLanguage = localStorage.getItem("language") || "en";
@@ -70,6 +63,14 @@ const translations = {
     floorNumber: "Floor #",
     noCarts: "No carts match.",
     deleteConfirm: "Delete cart #",
+    connecting: "Connecting to shared cart data...",
+    connected: "Connected. Changes sync for everyone.",
+    setupRequired: "Firebase setup is needed. See README.MD.",
+    cloudError: "Could not connect to shared cart data. Check Firebase setup and Firestore rules.",
+    saveError: "Could not save changes. Check your connection and try again.",
+    deleteError: "Could not delete the cart. Check your connection and try again.",
+    idError: "Could not create a cart. Check your connection and try again.",
+    localDataWarning: "Could not read this browser's saved carts; starter carts will be used if the cloud is empty.",
     languageLabel: "한국어",
     languageName: "Switch to Korean"
   },
@@ -92,6 +93,14 @@ const translations = {
     floorNumber: "층:",
     noCarts: "일치하는 카트가 없습니다.",
     deleteConfirm: "카트 번호를 삭제하시겠습니까:",
+    connecting: "공유 카트 데이터에 연결 중...",
+    connected: "연결되었습니다. 변경 사항이 모두에게 동기화됩니다.",
+    setupRequired: "Firebase 설정이 필요합니다. README.MD를 확인하세요.",
+    cloudError: "공유 데이터에 연결할 수 없습니다. Firebase 설정과 Firestore 규칙을 확인하세요.",
+    saveError: "변경 사항을 저장할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    deleteError: "카트를 삭제할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    idError: "카트를 만들 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    localDataWarning: "이 브라우저의 저장된 카트를 읽지 못했습니다. 클라우드가 비어 있으면 기본 카트를 사용합니다.",
     languageLabel: "English",
     languageName: "영어로 전환"
   }
@@ -99,6 +108,13 @@ const translations = {
 
 function t(key){
     return translations[currentLanguage][key];
+}
+
+function setConnectionStatus(key, isError = false){
+    connectionMessageKey = key;
+    const status = document.getElementById("connectionStatus");
+    status.textContent = t(key);
+    status.classList.toggle("error", isError);
 }
 
 function applyTranslations(){
@@ -114,12 +130,13 @@ function applyTranslations(){
     const languageBtn = document.getElementById("languageBtn");
     languageBtn.textContent = t("languageLabel");
     languageBtn.setAttribute("aria-label", t("languageName"));
+    setConnectionStatus(connectionMessageKey, connectionMessageKey !== "connected");
 }
 
 function statusLabel(status){
-    if(status === "In use") return t("inUse");
+    if(status === "in_use") return t("inUse");
     if(status === "vacant") return t("vacant");
-    if(status === "spare" || status === "Spare") return t("spare");
+    if(status === "spare") return t("spare");
     return status;
 }
 
@@ -133,6 +150,9 @@ let editingCart = null;
 const grid = document.getElementById('grid');
 const filters = document.getElementById('filters');
 const editor = document.getElementById('editor');
+const addButton = document.getElementById('addBtn');
+const metadataRef = () => cloudDb.collection("_metadata").doc("cartTracker");
+addButton.disabled = true;
 
 
 //loops through the list and builds one HTML block per cart
@@ -150,21 +170,48 @@ function render(){
         // return currentFilter === 'all' || cart.status === currentFilter;
     });
 
-    grid.innerHTML = shown.length ? "" : `<p class="empty">${t("noCarts")}</p>`;
-    for (const cart of shown){
-        grid.innerHTML += `
-        <div class="tile ${cart.status}" data-id="${cart.id}">
-        <b class="cart-number">${t("cartNumber")} ${cart.id} ${cart.owner.toUpperCase()}</b>
-        <p class="cart-status ${cart.status}"><span>${t("status")}:</span> <strong>${statusLabel(cart.status)}</strong></p>
-        <p class="floor-text">${t("floorNumber")} <strong>${cart.location}</strong></p>
-        </div>`;
+    grid.replaceChildren();
+    if(!cloudReady) return;
+    if(!shown.length){
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = t("noCarts");
+        grid.append(empty);
+        return;
     }
+
+    shown.forEach(function(cart){
+        const tile = document.createElement("div");
+        tile.className = `tile ${cart.status}`;
+        tile.dataset.id = cart.id;
+
+        const title = document.createElement("b");
+        title.className = "cart-number";
+        title.textContent = `${t("cartNumber")} ${cart.id} ${cart.owner.toUpperCase()}`;
+
+        const status = document.createElement("p");
+        status.className = `cart-status ${cart.status}`;
+        const statusLabelElement = document.createElement("strong");
+        statusLabelElement.textContent = statusLabel(cart.status);
+        status.textContent = `${t("status")}: `;
+        status.append(statusLabelElement);
+
+        const floor = document.createElement("p");
+        floor.className = "floor-text";
+        const floorValue = document.createElement("strong");
+        floorValue.textContent = cart.location;
+        floor.textContent = `${t("floorNumber")} `;
+        floor.append(floorValue);
+
+        tile.append(title, status, floor);
+        grid.append(tile);
+    });
 }
 
 function openEditor(cart){
     editingCart = cart;
     document.getElementById('editorTitle').textContent = `${t("cartNumber")} ${cart.id}`;
-    document.getElementById('statusInput').value = cart.status === "In use" ? "In use" : cart.status.toLowerCase();
+    document.getElementById('statusInput').value = cart.status;
     document.getElementById('ownerInput').value = cart.owner;
     document.getElementById('locationInput').value = cart.location;
     editor.showModal();
@@ -185,36 +232,52 @@ grid.addEventListener('click', function (event){
 });
 
 document.getElementById('addBtn').addEventListener('click', function (){
-    const nextId = carts.length ? Math.max(...carts.map(c => c.id)) + 1 : 1;
-    openEditor({id: nextId, status: "spare", owner: '', location: ''});
-    
+    if(!cloudReady) return;
+    allocateCartId().then(function(id){
+        openEditor({id, status: "spare", owner: "", location: ""});
+    }).catch(function(error){
+        console.error("Could not allocate a cart ID.", error);
+        setConnectionStatus("idError", true);
+    });
 });
 
-document.getElementById('saveBtn').addEventListener('click', function (){
-    editingCart.status = document.getElementById('statusInput').value;
-    editingCart.owner = document.getElementById('ownerInput').value;
-    editingCart.location = document.getElementById('locationInput').value;
-    if(!carts.includes(editingCart)) carts.push(editingCart);
-    saveCarts();
-    editor.close();
-    render();
+document.getElementById('saveBtn').addEventListener('click', async function (){
+    if(!cloudReady || !editingCart) return;
+    const updatedCart = normalizeCart({
+        id: editingCart.id,
+        status: document.getElementById('statusInput').value,
+        owner: document.getElementById('ownerInput').value,
+        location: document.getElementById('locationInput').value
+    });
+    try {
+        await cloudDb.collection("carts").doc(String(updatedCart.id)).set(updatedCart);
+        editor.close();
+        setConnectionStatus(localDataWarning ? "localDataWarning" : "connected", localDataWarning);
+    } catch(error) {
+        console.error("Could not save cart.", error);
+        setConnectionStatus("saveError", true);
+    }
 });
 
 document.getElementById('cancelBtn').addEventListener('click', function(){
     editor.close();
 });
 
-document.getElementById('deleteBtn').addEventListener('click', function (){
+document.getElementById('deleteBtn').addEventListener('click', async function (){
     if(!carts.includes(editingCart)){
         editor.close();
         return;
     }
-if(confirm(`${t("deleteConfirm")} ${editingCart.id}?`)){
-    carts.splice(carts.indexOf(editingCart), 1);
-    saveCarts();
-    editor.close();
-    render();
-};
+    if(confirm(`${t("deleteConfirm")} ${editingCart.id}?`)){
+        try {
+            await cloudDb.collection("carts").doc(String(editingCart.id)).delete();
+            editor.close();
+            setConnectionStatus(localDataWarning ? "localDataWarning" : "connected", localDataWarning);
+        } catch(error) {
+            console.error("Could not delete cart.", error);
+            setConnectionStatus("deleteError", true);
+        }
+    }
 })
 
 
@@ -224,10 +287,98 @@ function renderLocations(){
         currentLocation = "";
     }
 
-    locationSelect.innerHTML = `<option value="">${t("allLocations")}</option>` +
-    locations.map(l => `<option value="${l}">${l}</option>`).join("");
+    locationSelect.replaceChildren();
+    const allLocationsOption = document.createElement("option");
+    allLocationsOption.value = "";
+    allLocationsOption.textContent = t("allLocations");
+    locationSelect.append(allLocationsOption);
+    locations.forEach(function(location){
+        const option = document.createElement("option");
+        option.value = location;
+        option.textContent = location;
+        locationSelect.append(option);
+    });
     locationSelect.value = currentLocation;
 };
+
+async function initializeCloudData(){
+    const initialCarts = getInitialCarts();
+    const initializationRef = metadataRef();
+    await cloudDb.runTransaction(async function(transaction){
+        const metadata = await transaction.get(initializationRef);
+        if(metadata.exists) return;
+
+        initialCarts.forEach(function(cart){
+            transaction.set(cloudDb.collection("carts").doc(String(cart.id)), cart);
+        });
+        const nextCartId = initialCarts.reduce((highest, cart) => Math.max(highest, cart.id), 0) + 1;
+        transaction.set(initializationRef, {
+            nextCartId,
+            initializedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    });
+}
+
+async function allocateCartId(){
+    const reference = metadataRef();
+    return cloudDb.runTransaction(async function(transaction){
+        const metadata = await transaction.get(reference);
+        if(!metadata.exists) throw new Error("Cart tracker metadata has not been initialized.");
+        const nextCartId = Number(metadata.data().nextCartId);
+        if(!Number.isInteger(nextCartId) || nextCartId < 1){
+            throw new Error("The next cart ID in Firestore is invalid.");
+        }
+        transaction.update(reference, {nextCartId: nextCartId + 1});
+        return nextCartId;
+    });
+}
+
+function startCloudSync(){
+    const config = window.cartTrackerFirebaseConfig;
+    const configValues = config && [
+        config.apiKey,
+        config.authDomain,
+        config.projectId,
+        config.appId
+    ];
+    if(!configValues || configValues.some(value => !value || value.startsWith("YOUR_"))){
+        setConnectionStatus("setupRequired", true);
+        return;
+    }
+    if(typeof firebase === "undefined"){
+        setConnectionStatus("cloudError", true);
+        return;
+    }
+
+    try {
+        firebase.initializeApp(config);
+        cloudDb = firebase.firestore();
+    } catch(error) {
+        console.error("Could not initialize Firebase.", error);
+        setConnectionStatus("cloudError", true);
+        return;
+    }
+
+    initializeCloudData().then(function(){
+        cloudDb.collection("carts").onSnapshot(function(snapshot){
+            carts = snapshot.docs
+                .map(document => normalizeCart(document.data(), document.id))
+                .sort((a, b) => a.id - b.id);
+            cloudReady = true;
+            addButton.disabled = false;
+            setConnectionStatus(localDataWarning ? "localDataWarning" : "connected", localDataWarning);
+            render();
+        }, function(error){
+            console.error("Could not listen for cart updates.", error);
+            cloudReady = false;
+            addButton.disabled = true;
+            setConnectionStatus("cloudError", true);
+        });
+    }).catch(function(error){
+        console.error("Could not initialize shared cart data.", error);
+        setConnectionStatus("cloudError", true);
+    });
+}
 
 searchInput.addEventListener('input', render);
 
@@ -243,6 +394,6 @@ document.getElementById('languageBtn').addEventListener('click', function (){
     render();
 });
 
-//when the data changes call render again
 applyTranslations();
 render();
+startCloudSync();

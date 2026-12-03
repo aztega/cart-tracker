@@ -321,3 +321,12 @@ dialog button {
   color: #6b7788;
   background: #16202e;
 }
+
+#connectionStatus {
+  margin: 0 0 12px;
+  color: #a7ffdf;
+}
+
+#connectionStatus.error {
+  color: #ffd166;
+}
