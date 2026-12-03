@@ -3,22 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cart Tracker</title>
+    <title data-i18n="title">Cart Tracker</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <h1>Cart Tracker</h1>
+    <button id="languageBtn" type="button" aria-label="Switch language">한국어</button>
+    <h1 data-i18n="title">Cart Tracker</h1>
     <div id="summary"></div>
     
     <div id="filters">
-        <button data-filter="all">All</button>
-        <button data-filter="use">In use</button>
-        <button data-filter="vacant">Iddle</button>
-        <button data-filter="spare">Spare</button>
-        <button id="addBtn">Add cart</button>
+        <button data-filter="all" data-i18n="all">All</button>
+        <button data-filter="in_use" data-i18n="inUse">In use</button>
+        <button data-filter="vacant" data-i18n="vacant">Idle</button>
+        <button data-filter="spare" data-i18n="spare">Spare</button>
+        <button id="addBtn" data-i18n="addCart">Add cart</button>
     </div>
     <div id="controls">
-        <input id="searchInput" type="search" placeholder="Search cart, name, location"></input>
+        <input id="searchInput" type="search" placeholder="Search cart, name, location" data-i18n-placeholder="searchPlaceholder"></input>
         <select id="locationSelect"></select>
     </div>
     
@@ -26,18 +27,18 @@
 
     <dialog id="editor">
         <h2 id="editorTitle"></h2>
-        <label class="input-text">Status
+        <label class="input-text"><span data-i18n="status">Status</span>
             <select id="statusInput">
-                <option value="In use">In use</option>
-                <option value="vacant">Iddle</option>
-                <option value="spare">Spare</option>
+                <option value="in_use" data-i18n="inUse">In use</option>
+                <option value="vacant" data-i18n="vacant">Idle</option>
+                <option value="spare" data-i18n="spare">Spare</option>
             </select>
         </label>
-        <label>Assigned to<input id="ownerInput"></label>
-        <label>Location<input id="locationInput"></label>
-        <button id="saveBtn">Save</button>     
-        <button id="cancelBtn">Cancel</button>
-        <button id="deleteBtn">Delete</button>
+        <label><span data-i18n="assignedTo">Assigned to</span><input id="ownerInput"></label>
+        <label><span data-i18n="location">Location</span><input id="locationInput"></label>
+        <button id="saveBtn" data-i18n="save">Save</button>
+        <button id="cancelBtn" data-i18n="cancel">Cancel</button>
+        <button id="deleteBtn" data-i18n="delete">Delete</button>
         </label>
     </dialog>
     <script src="app.js"></script>
